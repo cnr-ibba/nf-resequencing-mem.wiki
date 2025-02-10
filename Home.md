@@ -13,4 +13,6 @@ This wiki is a collection of guides and tutorials for the Nextflow pipeline for 
 2. [Running nf-resequencing-mem](https://github.com/cnr-ibba/nf-resequencing-mem/wiki/Running-the-pipeline)
     - [Normalizing VCF files](https://github.com/cnr-ibba/nf-resequencing-mem/wiki/Running-the-pipeline#normalizing-vcf-files)
     - [Running normalization only](https://github.com/cnr-ibba/nf-resequencing-mem/wiki/Running-the-pipeline#running-normalization-only)
+3. [Merging different datasets of SNPs](https://github.com/cnr-ibba/nf-resequencing-mem/wiki/Merging-datasets)
     - [Representing non-variant sequences](https://github.com/cnr-ibba/nf-resequencing-mem/wiki/Merging-datasets#representing-non-variant-sequences)
+    - [Calling gVCF files with nf-resequencing-mem](https://github.com/cnr-ibba/nf-resequencing-mem/wiki/Merging-datasets#calling-gvcf-files-with-nf-resequencing-mem)

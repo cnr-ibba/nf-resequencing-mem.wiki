@@ -36,3 +36,20 @@ I	140311	.	G	C	68.5498	.	AB=0.666667;ABP=4.45795;AC=1;...;TYPE=snp
 In this case, the region between 140176 and 140303 is represented by 7 records, each with a maximum length of 20bp. We can see that in the first block region, the `MIN_DP` is 0, while approaching the 140304 position there's an increase in the minimum depth. This can be useful since we can be more confident to call a reference allele in blocks with higher coverage.
 
 Eventually, you can shorten the block length to 1bp, which will result in a gVCF file with a record for each position in the genome. This approach is more verbose and will result in a larger file size, but it can be useful when you need to analyze specific regions of the genome in detail. You should consider the trade-offs between file size and the level of detail required for your analysis when choosing the block length.
+
+## Calling gVCF files with nf-resequencing-mem
+
+This pipeline supports the generation of gVCF files when calling [freebayes](https://github.com/freebayes/freebayes) through the `--gvcf` option. This parameter should be specified when running the pipeline via CLI or when creating a JSON parameters file. Additionally, there are two parameters to customize the gVCF output: `--gvcf_chunk`, which specifies the maximum length of the gVCF blocks, and `--gvcf_dont_use_chunk`, which results in a gVCF file with a record for each position in the genome. You cannot specify both parameters at the same time, so you should consider the best trade-off between gVCF file size and reference block sizes.
+
+You should also consider skipping the [normalization step](https://github.com/cnr-ibba/nf-resequencing-mem/wiki/Running-the-pipeline#normalizing-vcf-files) performed by this pipeline. While normalization can decompose a complex variant into a simpler one, it cannot handle reference gVCF blocks. In this case, it is better to skip the normalization step and use the gVCF output directly, or collect the results from the freebayes step. After merging, you can normalize the final VCF files using the [normalization workflow](https://github.com/cnr-ibba/nf-resequencing-mem/wiki/Running-the-pipeline#running-normalization-only) provided by this pipeline.
+
+Here's a basic example of how to call freebayes with gVCF output using the JSON parameters file:
+
+```json
+{
+    "gvcf": true,
+    "gvcf_chunk": 20,
+    "skip_normalization": true,
+    "save_freebayes": true
+}
+```
