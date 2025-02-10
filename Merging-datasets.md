@@ -53,3 +53,51 @@ Here's a basic example of how to call freebayes with gVCF output using the JSON 
     "save_freebayes": true
 }
 ```
+
+## Merging gVCF files
+
+You can merge vcf files using `bcftools` [merge](https://samtools.github.io/bcftools/bcftools.html#merge), for example like this:
+
+```bash
+bcftools merge --threads <ncpus> --gvcf <reference genome.fasta> \
+    --output <merged.gvcf.gz> --output-type z --write-index=tbi <1st_batch.gvcf.gz> <2nd_batch.gvcf.gz> ...
+```
+
+where:
+
+- `--threads`: specifies the number of threads to use for merging.
+- `--gvcf`: let to specify the reference sequence to use when merging gVCF files. This implies the following `INFO` rules: `-i QS:sum,MinDP:min,I16:sum,IDV:max,IMF:max` and
+the following missing rules: `-M PL:max,AD:0`, which respectively mean:
+    - `QS` is the sum of the quality scores of the reads supporting the variant
+    - `MinDP` is the minimum depth of coverage in the block
+    - `I16` (a tag used in calling SNPs with `samtools`/`bcftools`) is the sum of the `I16` field in the `FORMAT` column
+    - `IDV`(Individual Depth of Variant alleles) is the maximum depth of coverage in the block
+    - `IMF` (Individual Minor allele Frequency) is the maximum value of the `IMF` field in the `FORMAT` column
+    - `PL:max`: When input files have different alternative alleles, vector fields for unobserved alleles are set to missing (.) by default. This rule specifies that for the PL (Phred-scaled genotype likelihoods) tag, the maximum value observed for other alleles in the sample should be used. In practice, if an allele is present in one file but not in another during merging, the PL value for that allele in the resulting file will be set to the maximum value observed in the other alleles.
+    - `AD:0`: Similarly, this rule applies to the AD (Allelic Depth) tag, which represents the read depth for each allele. When an allele is missing in one of the merged files, the AD value for that allele will be set to 0. This indicates that there are no reads supporting that allele in that particular sample.
+
+  All of thus values can be overridden by the user by setting an appropriate value
+- `--output`: specifies the output file name.
+- `--output-type`: specifies the output file type. In this case, it is a compressed VCF file (`z`).
+- `--write-index`: specifies to write an index file for the output file (`tbi` format).
+- `<1st_batch.gvcf.gz> <2nd_batch.gvcf.gz> ...`: specifies the input gVCF files to merge.
+
+and after we can transform the merged gVCF file into a VCF file with `bcftools` [convert](https://samtools.github.io/bcftools/bcftools.html#convert) piped into `bcftools` [view](https://samtools.github.io/bcftools/bcftools.html#view):
+
+```bash
+bcftools convert --gvcf2vcf --fasta-ref <reference genome.fasta> \
+    merged.gvcf.gz | bcftools view -AA --trim-alt-alleles --types=snps,indels,mnps,other --output merged.vcf.gz --output-type z --write-index=tbi
+```
+
+where:
+
+- `--gvcf2vcf`: specifies to convert a gVCF file to a VCF file.
+- `--fasta-ref`: specifies the reference genome to use when converting the gVCF file.
+- `--trim-alt-alleles`: specifies to trim the alternate alleles in the output VCF file.
+- `-AA`: remove the unseen allele `<*>` at all sites.
+- `--types`: specifies the types of variants to include in the output VCF file. In this case, it includes SNPs, indels, MNPs, and other types of variants.
+- `--output`: specifies the output file name.
+- `--output-type`: specifies the output file type. In this case, it is a compressed VCF file (`z`).
+- `--write-index`: specifies to write an index file for the output file (`tbi` format).
+
+After merging the gVCF files, you can normalize the final VCF file using the [normalization workflow](https://github.com/cnr-ibba/nf-resequencing-mem/wiki/Running-the-pipeline#running-normalization-only) provided by this pipeline.
