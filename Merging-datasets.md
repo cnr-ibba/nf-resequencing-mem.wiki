@@ -1,22 +1,38 @@
 
 # Merging different datasets of SNPs
 
-The purpose of this guide is understand how to merge two distinct datasets of SNPs:
-the main problem when merging different batches of SNPs from different run of
-this pipeline or other variant calling process is that SNPs that are *private* to
-a particular batch of samples will be absent in the other batches, and so when
-merging this SNPs will have missing positions in the final gVCF file for every
-sample in the other batches, making impossible to determine if the missing call
-was due to a real absence of aligned sequences or if the SNP is equal to the
-reference allele.
+This guide explains how to merge two distinct datasets of SNPs. The main issue when merging different batches of SNPs from various runs of this pipeline or other variant calling pipelines is that SNPs unique to a particular batch will be absent in other batches. Consequently, when merging, these SNPs will have missing positions in the final gVCF file for every sample in the other batches, making it impossible to determine if the missing call was due to a real absence of aligned sequences or if the SNP matches the reference allele.
 
-Using gVCF can solve the problem of merging SNPs from different calling analyses
-because it stores sequencing information for both variant and non-variant positions.
-This comprehensive representation ensures that all sites in the genome are accounted
-for, reducing ambiguity about whether a missing call is due to the absence of
-aligned sequences or if the SNP matches the reference allele. By compressing
-contiguous non-variant regions into single blocks, gVCF maintains a compact format
-while preserving essential information, making it easier to merge datasets without
-losing critical data.
+Using gVCF can address the problem of merging SNPs from different calling analyses because it stores sequencing information for both variant and non-variant positions. This comprehensive representation ensures that all sites in the genome are accounted for, reducing ambiguity about whether a missing call is due to the absence of aligned sequences or if the SNP matches the reference allele. By compressing contiguous non-variant regions into blocks, gVCF maintains a compact format while preserving essential information, making it easier to merge datasets without losing critical data.
 
-## Representing non variant sequences
+## Representing non-variant sequences
+
+Contiguous non-variant segments of the genome can be represented as single records in gVCF. These records use the standard `END` *INFO* key to indicate the extent of the record. Even though the record can span multiple bases, only the first base is provided in the REF field to reduce file size. Consider for example this VCF region:
+
+```text
+I	140176	.	G	<*>	0	.	DP=2;END=140303;MIN_DP=0
+I	140304	.	A	G	68.5498	.	AB=0.666667;ABP=4.45795;AC=1;...;TYPE=snp
+I	140305	.	A	<*>	0	.	DP=6;END=140310;MIN_DP=6
+I	140311	.	G	C	68.5498	.	AB=0.666667;ABP=4.45795;AC=1;...;TYPE=snp
+```
+
+In this case, all positions between 140305 and 140310 are non-variant and represented by a single record. The `END` field indicates the last position of the block, while the `REF` field contains the first base of the block. The `ALT` field is set to `<*>` to indicate that the block is non-variant. The `MIN_DP` field indicates the minimum depth of coverage in the block. For example, in the region between 140176 and 140303, the `MIN_DP` is 0, meaning there is at least one position with no aligned reads. This should be considered when merging datasets, as the reference allele called in this block may not be supported by alignments across the entire region.
+
+However, this is not the only way to represent a gVCF file. You can also use fixed-length blocks, which can help isolate regions with no alignments. In this approach, a single point with 0 coverage will correspond to a shorter segment of the genome. Consider the same region as before, but using gVCF blocks with a maximum length of 20bp:
+
+```text
+I	140176	.	G	<*>	0	.	DP=5;END=140196;MIN_DP=0
+I	140197	.	G	<*>	0	.	DP=2;END=140217;MIN_DP=0
+I	140218	.	C	<*>	0	.	DP=1;END=140238;MIN_DP=1
+I	140239	.	A	<*>	0	.	DP=1;END=140259;MIN_DP=1
+I	140260	.	A	<*>	0	.	DP=1;END=140280;MIN_DP=1
+I	140281	.	T	<*>	0	.	DP=2;END=140301;MIN_DP=1
+I	140302	.	A	<*>	0	.	DP=6;END=140303;MIN_DP=6
+I	140304	.	A	G	68.5498	.	AB=0.666667;ABP=4.45795;AC=1;...;TYPE=snp
+I	140305	.	A	<*>	0	.	DP=6;END=140310;MIN_DP=6
+I	140311	.	G	C	68.5498	.	AB=0.666667;ABP=4.45795;AC=1;...;TYPE=snp
+```
+
+In this case, the region between 140176 and 140303 is represented by 7 records, each with a maximum length of 20bp. We can see that in the first block region, the `MIN_DP` is 0, while approaching the 140304 position there's an increase in the minimum depth. This can be useful since we can be more confident to call a reference allele in blocks with higher coverage.
+
+Eventually, you can shorten the block length to 1bp, which will result in a gVCF file with a record for each position in the genome. This approach is more verbose and will result in a larger file size, but it can be useful when you need to analyze specific regions of the genome in detail. You should consider the trade-offs between file size and the level of detail required for your analysis when choosing the block length.
