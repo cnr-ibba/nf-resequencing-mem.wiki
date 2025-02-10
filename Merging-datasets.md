@@ -60,7 +60,8 @@ You can merge vcf files using `bcftools` [merge](https://samtools.github.io/bcft
 
 ```bash
 bcftools merge --threads <ncpus> --gvcf <reference genome.fasta> \
-    --output <merged.gvcf.gz> --output-type z --write-index=tbi <1st_batch.gvcf.gz> <2nd_batch.gvcf.gz> ...
+    --output <merged.gvcf.gz> --output-type z --write-index=tbi \
+    <1st_batch.gvcf.gz> <2nd_batch.gvcf.gz> ...
 ```
 
 where:
@@ -86,13 +87,18 @@ and after we can transform the merged gVCF file into a VCF file with `bcftools` 
 
 ```bash
 bcftools convert --gvcf2vcf --fasta-ref <reference genome.fasta> \
-    merged.gvcf.gz | bcftools view -AA --trim-alt-alleles --types=snps,indels,mnps,other --output merged.vcf.gz --output-type z --write-index=tbi
+    merged.gvcf.gz | bcftools view -AA --trim-alt-alleles \
+    --types=snps,indels,mnps,other --output merged.vcf.gz \
+    --output-type z --write-index=tbi
 ```
 
-where:
+where this option are specific to the `convert` command:
 
 - `--gvcf2vcf`: specifies to convert a gVCF file to a VCF file.
 - `--fasta-ref`: specifies the reference genome to use when converting the gVCF file.
+
+while this options are specific to the `view` command:
+
 - `--trim-alt-alleles`: specifies to trim the alternate alleles in the output VCF file.
 - `-AA`: remove the unseen allele `<*>` at all sites.
 - `--types`: specifies the types of variants to include in the output VCF file. In this case, it includes SNPs, indels, MNPs, and other types of variants.
