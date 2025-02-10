@@ -10,5 +10,5 @@ This wiki is a collection of guides and tutorials for the Nextflow pipeline for 
 ## Contents
 
 1. [Home](https://github.com/cnr-ibba/nf-resequencing-mem/wiki)
-2. [Merging different datasets of SNPs](https://github.com/cnr-ibba/nf-resequencing-mem/wiki/merging-datasets)
-    - [Representing non variant sequences](https://github.com/cnr-ibba/nf-resequencing-mem/wiki/merging-datasets#representing-non-variant-sequences)
+2. [Merging different datasets of SNPs](https://github.com/cnr-ibba/nf-resequencing-mem/wiki/Merging-datasets)
+    - [Representing non variant sequences](https://github.com/cnr-ibba/nf-resequencing-mem/wiki/Merging-datasets#representing-non-variant-sequences)
