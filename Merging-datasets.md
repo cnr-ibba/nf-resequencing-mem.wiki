@@ -41,7 +41,7 @@ Eventually, you can shorten the block length to 1bp, which will result in a gVCF
 
 This pipeline supports the generation of gVCF files when calling [freebayes](https://github.com/freebayes/freebayes) through the `--gvcf` option. This parameter should be specified when running the pipeline via CLI or when creating a JSON parameters file. Additionally, there are two parameters to customize the gVCF output: `--gvcf_chunk`, which specifies the maximum length of the gVCF blocks, and `--gvcf_dont_use_chunk`, which results in a gVCF file with a record for each position in the genome. You cannot specify both parameters at the same time, so you should consider the best trade-off between gVCF file size and reference block sizes.
 
-You should also consider skipping the [normalization step](https://github.com/cnr-ibba/nf-resequencing-mem/wiki/Running-the-pipeline#normalizing-vcf-files) performed by this pipeline. While normalization can decompose a complex variant into a simpler one, it cannot handle reference gVCF blocks. In this case, it is better to skip the normalization step and use the gVCF output directly, or collect the results from the freebayes step. After merging, you can normalize the final VCF files using the [normalization workflow](https://github.com/cnr-ibba/nf-resequencing-mem/wiki/Running-the-pipeline#running-normalization-only) provided by this pipeline.
+You should also consider skipping the [normalization step](Running-the-pipeline#normalizing-vcf-files) performed by this pipeline. While normalization can decompose a complex variant into a simpler one, it cannot handle reference gVCF blocks. In this case, it is better to skip the normalization step and use the gVCF output directly, or collect the results from the freebayes step. After merging, you can normalize the final VCF files using the [normalization workflow](Running-the-pipeline#running-normalization-only) provided by this pipeline.
 
 Here's a basic example of how to call freebayes with gVCF output using the JSON parameters file:
 
@@ -111,5 +111,5 @@ while this options are specific to the `view` command:
 - `--write-index`: specifies to write an index file for the output file (`tbi` format).
 
 After merging the gVCF files, you can normalize the final VCF file using the
-[normalization workflow](https://github.com/cnr-ibba/nf-resequencing-mem/wiki/Running-the-pipeline#running-normalization-only)
+[normalization workflow](Running-the-pipeline#running-normalization-only)
 provided by this pipeline.
