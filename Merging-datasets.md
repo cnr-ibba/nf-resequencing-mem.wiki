@@ -83,7 +83,11 @@ the following missing rules: `-M PL:max,AD:0`, which respectively mean:
 - `--write-index`: specifies to write an index file for the output file (`tbi` format).
 - `<1st_batch.gvcf.gz> <2nd_batch.gvcf.gz> ...`: specifies the input gVCF files to merge.
 
-and after we can transform the merged gVCF file into a VCF file with `bcftools` [convert](https://samtools.github.io/bcftools/bcftools.html#convert) piped into `bcftools` [view](https://samtools.github.io/bcftools/bcftools.html#view):
+## Transforming a gVCF into a VCF file
+
+We can transform the merged gVCF file into a VCF file with `bcftools`
+[convert](https://samtools.github.io/bcftools/bcftools.html#convert)
+piped into `bcftools` [view](https://samtools.github.io/bcftools/bcftools.html#view):
 
 ```bash
 bcftools convert --gvcf2vcf --fasta-ref <reference genome.fasta> \
@@ -106,4 +110,6 @@ while this options are specific to the `view` command:
 - `--output-type`: specifies the output file type. In this case, it is a compressed VCF file (`z`).
 - `--write-index`: specifies to write an index file for the output file (`tbi` format).
 
-After merging the gVCF files, you can normalize the final VCF file using the [normalization workflow](https://github.com/cnr-ibba/nf-resequencing-mem/wiki/Running-the-pipeline#running-normalization-only) provided by this pipeline.
+After merging the gVCF files, you can normalize the final VCF file using the
+[normalization workflow](https://github.com/cnr-ibba/nf-resequencing-mem/wiki/Running-the-pipeline#running-normalization-only)
+provided by this pipeline.
