@@ -69,19 +69,37 @@ where:
 - `--threads`: specifies the number of threads to use for merging.
 - `--gvcf`: let to specify the reference sequence to use when merging gVCF files. This implies the following `INFO` rules: `-i QS:sum,MinDP:min,I16:sum,IDV:max,IMF:max` and
 the following missing rules: `-M PL:max,AD:0`, which respectively mean:
-    - `QS` is the sum of the quality scores of the reads supporting the variant
-    - `MinDP` is the minimum depth of coverage in the block
-    - `I16` (a tag used in calling SNPs with `samtools`/`bcftools`) is the sum of the `I16` field in the `FORMAT` column
-    - `IDV`(Individual Depth of Variant alleles) is the maximum depth of coverage in the block
-    - `IMF` (Individual Minor allele Frequency) is the maximum value of the `IMF` field in the `FORMAT` column
-    - `PL:max`: When input files have different alternative alleles, vector fields for unobserved alleles are set to missing (.) by default. This rule specifies that for the PL (Phred-scaled genotype likelihoods) tag, the maximum value observed for other alleles in the sample should be used. In practice, if an allele is present in one file but not in another during merging, the PL value for that allele in the resulting file will be set to the maximum value observed in the other alleles.
-    - `AD:0`: Similarly, this rule applies to the AD (Allelic Depth) tag, which represents the read depth for each allele. When an allele is missing in one of the merged files, the AD value for that allele will be set to 0. This indicates that there are no reads supporting that allele in that particular sample.
+  - `QS` is the sum of the quality scores of the reads supporting the variant
+  - `MinDP` is the minimum depth of coverage in the block
+  - `I16` (a tag used in calling SNPs with `samtools`/`bcftools`) is the sum of the `I16` field in the `FORMAT` column
+  - `IDV`(Individual Depth of Variant alleles) is the maximum depth of coverage in the block
+  - `IMF` (Individual Minor allele Frequency) is the maximum value of the `IMF` field in the `FORMAT` column
+  - `PL:max`: When input files have different alternative alleles, vector fields for unobserved alleles are set to missing (.) by default. This rule specifies that for the PL (Phred-scaled genotype likelihoods) tag, the maximum value observed for other alleles in the sample should be used. In practice, if an allele is present in one file but not in another during merging, the PL value for that allele in the resulting file will be set to the maximum value observed in the other alleles.
+  - `AD:0`: Similarly, this rule applies to the AD (Allelic Depth) tag, which represents the read depth for each allele. When an allele is missing in one of the merged files, the AD value for that allele will be set to 0. This indicates that there are no reads supporting that allele in that particular sample.
 
   All of thus values can be overridden by the user by setting an appropriate value
 - `--output`: specifies the output file name.
 - `--output-type`: specifies the output file type. In this case, it is a compressed VCF file (`z`).
 - `--write-index`: specifies to write an index file for the output file (`tbi` format).
 - `<1st_batch.gvcf.gz> <2nd_batch.gvcf.gz> ...`: specifies the input gVCF files to merge.
+
+### Check for REF genotypes
+
+Sometimes, after merging gVCF files, you may find that some samples have a REF
+allele not properly set, even if the *per sample* `DP` field is greater than 0:
+this can be fixed using the
+[bcftools +setgt](https://samtools.github.io/bcftools/howtos/plugin.setGT.html)
+plugin by forcing the REF genotype to be set to 0 for all samples with a
+a `DP` greater than 0:
+
+```bash
+bcftools +setGT <merged.gvcf.gz> -- -tq -n '0/0' -i 'GT=\"mis\" && FMT/MIN_DP>0' | \
+    bcftools view --output <merged.setGT.gvcf.gz> --output-type z --write-index=tbi
+```
+
+This will add the `REF` genotype to all samples with a `DP` greater than 0, and
+then will create a new compressed file with an index, since the `setGT` plugin
+does not support writing to a compressed file directly.
 
 ## Transforming a gVCF into a VCF file
 
@@ -96,12 +114,12 @@ bcftools convert --gvcf2vcf --fasta-ref <reference genome.fasta> \
     --output-type z --write-index=tbi
 ```
 
-where this option are specific to the `convert` command:
+where these options are specific to the `convert` command:
 
 - `--gvcf2vcf`: specifies to convert a gVCF file to a VCF file.
 - `--fasta-ref`: specifies the reference genome to use when converting the gVCF file.
 
-while this options are specific to the `view` command:
+while these options are specific to the `view` command:
 
 - `--trim-alt-alleles`: specifies to trim the alternate alleles in the output VCF file.
 - `-AA`: remove the unseen allele `<*>` at all sites.

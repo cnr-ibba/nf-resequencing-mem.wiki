@@ -118,6 +118,7 @@ config file respectively. The last argument is the name of the database you want
 VCF normalization refers to the process of simplifying and standardizing complex alleles represented in a VCF file. This involves reducing intricate alleles into simpler forms using pairwise alignment techniques, specifically with tools like [vcfwave](https://github.com/vcflib/vcflib/blob/master/doc/vcfwave.md), which utilizes the fast bi-wavefront aligner (WFA).
 
 The main goals of VCF normalization are to:
+
 - Breakdown complex overlapping and nested variants into more straightforward representations.
 - Improve the accuracy of variant calls by eliminating false positives.
 - Enhance the clarity and usability of the output VCF records.
@@ -146,6 +147,30 @@ The normalization workflow in `nf-resequencing-mem` is represented as follows:
 ![Normalization Workflow](img/dag-NORMALIZE_VCF.svg)
 
 First there's a step performed by `vcfwave` to normalize the VCF file (which replaces the `vcfallelicprimitives` tool used in previous versions of `freebayes`). The output of this step is then [sorted](https://samtools.github.io/bcftools/bcftools.html#sort) using `bcftools` to ensure that the VCF file is in the correct order for downstream processing. Then there's [another normalization](https://samtools.github.io/bcftools/bcftools.html#norm) step performed by `bcftools` in order to ensure that *alternate* and *reference* are consistent with the reference genome. Finally the VCF is enriched with additional information using `bcftools` [fill-tags](https://samtools.github.io/bcftools/howtos/plugin.fill-tags.html) plugin. All those steps are performed by *chromosomes* in parallel with `nf-resequencing-mem` and then joined in a unique file which is the final output of this pipeline.
+
+### Filter VCF before normalization
+
+When a SNP is normalized by `vcfwave` the information on the `INFO` column is duplicated in each row, while the *per sample*
+information is not managed by vcfwave. Consider the following example of a VCF file *after normalization*:
+
+```text
+NC_006295.1	169	.	A	G	715567	.	AB=0;ABP=0;AC=44;...	GT:DP:AD:RO:QR:AO:QA:GL:VAF:VAF1	0/0:1030:1028,0:1028:37028:0:0:0,-309.459,-3318.58:0:0
+NC_006295.1	179	._1	G	A	540000	.	AB=0,0;ABP=0,0;AC=44;...	GT	0|0
+```
+
+In this case the `FORMAT` column changed from `GT:DP:AD:RO:QR:AO:QA:GL:VAF` to `GT`, which means that the *per sample*
+information is not available anymore. This can be a problem if you want to filter the VCF file after normalization,
+for example to remove variants with low quality or low depth. In such case, the best approach is to filter
+the VCF file before normalization applying the *per sample* conditions you need.
+After that, you can run the normalization workflow with the filtered VCF file.
+
+### Useful tips
+
+In general, the normalization should be applied:
+
+- On VCF files (not gVCF files): see [Transforming a gVCF into a VCF file](Merging-datasets.md#transforming-a-gvcf-into-a-vcf-file).
+- After filtering and before annotating the VCF file.
+- After merging multiple VCF files: see [Merging multiple VCF files](Merging-datasets.md#merging-multiple-vcf-files).
 
 ## Running normalization only
 
